@@ -1,0 +1,86 @@
+---
+- name: Deploy three-tier application
+  hosts: app_server
+  become: yes
+  tasks:
+    - name: Install required system packages
+      apt:
+        name: "{{ item }}"
+        state: present
+        update_cache: yes
+      loop:
+        - apt-transport-https
+        - ca-certificates
+        - curl
+        - software-properties-common
+        - python3-pip
+        - virtualenv
+        - git
+
+    - name: Install Docker
+      block:
+        - name: Add Docker GPG key
+          apt_key:
+            url: https://download.docker.com/linux/ubuntu/gpg
+            state: present
+
+        - name: Add Docker repository
+          apt_repository:
+            repo: deb [arch=amd64] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable
+            state: present
+
+        - name: Install Docker packages
+          apt:
+            name: 
+              - docker-ce
+              - docker-ce-cli
+              - containerd.io
+            state: present
+            update_cache: yes
+
+    - name: Install Docker Compose
+      get_url:
+        url: "https://github.com/docker/compose/releases/download/v{{ docker_compose_version }}/docker-compose-Linux-x86_64"
+        dest: /usr/local/bin/docker-compose
+        mode: '0755'
+
+    - name: Create application directory
+      file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: Clone/update application repository
+      git:
+        repo: "{{ repo_url }}"
+        dest: "{{ app_dir }}"
+        version: "{{ repo_branch }}"
+        force: yes
+
+    - name: Create .env file from template
+      template:
+        src: templates/env.j2
+        dest: "{{ app_dir }}/.env"
+        mode: '0600'
+
+    - name: Build and start Docker containers
+      docker_compose:
+        project_src: "{{ app_dir }}"
+        build: yes
+        pull: yes
+        state: present
+      register: output
+
+    - name: Run Django migrations
+      docker_compose:
+        project_src: "{{ app_dir }}"
+        services: backend
+        command: python manage.py migrate
+      when: output.changed
+
+    - name: Collect static files
+      docker_compose:
+        project_src: "{{ app_dir }}"
+        services: backend
+        command: python manage.py collectstatic --noinput
+      when: output.changed

@@ -1,0 +1,15 @@
+digraph INFRA {
+  node [ color = "black", fillcolor = "#E6E6E6", height =1, style = "filled,bold,rounded", fontname = "Arial" ];
+  "backend" [ label = "backend
+(Docker::Container)", shape =rectangle, fillcolor = "#B7E0FF" ];
+  "frontend" [ label = "frontend
+(Docker::Container)", shape =rectangle, fillcolor = "#B7E0FF" ];
+  "db" [ label = "db
+(Docker::Container)", shape =cylinder, fillcolor = "#FFCFB3" ];
+  "app_network" [ label = "app_network
+(Docker::Network)", shape =rectangle ];
+  "postgres_data" [ label = "postgres_data
+(Docker::Volume)", shape =cylinder, fillcolor = "#FFF5CD" ];
+  "backend" -> "db";
+  "frontend" -> "backend";
+}

@@ -1,0 +1,13 @@
+# Application settings
+app_dir: /opt/three-tier-app
+docker_compose_version: "2.17.2"
+
+# Git repository
+repo_url: "YOUR_REPOSITORY_URL"
+repo_branch: "main"
+
+# Environment variables (encrypted with ansible-vault)
+postgres_db: "{{ vault_postgres_db }}"
+postgres_user: "{{ vault_postgres_user }}"
+postgres_password: "{{ vault_postgres_password }}"
+django_secret_key: "{{ vault_django_secret_key }}"
